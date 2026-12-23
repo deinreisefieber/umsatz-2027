@@ -621,7 +621,9 @@ function renderEinreise(d) {
 // ---------- Geburtstage: nur wer heute Geburtstag hat (Kundenselektion in myJACK, täglich) ----------
 const erledigtGeburtstag = () => { try { return new Set(JSON.parse(store.get('geburtstag-erledigt') || '[]')); } catch (e) { return new Set(); } };
 function renderGeburtstage(d) {
-  const g = d.geburtstage || { kunden: [] }, heute = isoAus(heuteNr()), verlauf = d.geburtstage_verlauf || [];
+  const g = d.geburtstage || { kunden: [] }, heute = isoAus(heuteNr()), von = isoAus(heuteNr() - 14), bis = isoAus(heuteNr() + 14);
+  // gespeichert ist das ganze Jahr, gezeigt werden nur 14 Tage zurück und voraus
+  const verlauf = (d.geburtstage_verlauf || []).filter((t) => t.datum >= von && t.datum <= bis);
   // heute: aus dem Verlauf (dort stehen auch die im Voraus abgefragten Tage) oder aus dem Stand des Stichtags
   const tagHeute = verlauf.find((t) => t.datum === heute) || (g.datum === heute ? g : null), aktuell = !!tagHeute;
   const liste = aktuell ? tagHeute.kunden || [] : [];
@@ -635,7 +637,7 @@ function renderGeburtstage(d) {
   const ueberschrift = (text) => { const h = document.createElement('h3'); h.className = 'abschnitt'; h.textContent = text; return h; };
   const karte = (k, tag) => {
     const box = document.createElement('label'); box.className = 'kunde ' + (erledigt.has(key(k, tag)) ? 'erledigt' : tag === heute ? 'heute' : '');
-    const cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = erledigt.has(key(k));
+    const cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = erledigt.has(key(k, tag));
     const info = document.createElement('div');
     const n = document.createElement('div'); n.className = 'k'; n.textContent = '🎂 ' + k.kunde;
     const o = document.createElement('div'); o.className = 'd'; o.textContent = k.ort || '';
